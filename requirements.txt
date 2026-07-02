@@ -1,0 +1,11 @@
+# Pin these to the EXACT versions you tested with before submitting.
+numpy
+pandas
+scipy
+scikit-learn
+torch            # install the right build from https://pytorch.org (CPU/CUDA)
+matplotlib
+statsmodels
+scikit-posthocs  # Friedman / Nemenyi -> critical-difference diagram
+PyYAML
+tqdm

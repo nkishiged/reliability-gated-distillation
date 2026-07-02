@@ -1,0 +1,94 @@
+# Default configuration for reliability-gated distillation experiments.
+# Values reflect the paper's Methodology section. Adjust to your setup.
+
+seed: 42
+seeds: [0, 1, 2, 3, 4]            # 5 seeds
+
+data:
+  window: 96                      # context length W
+  horizons: [24, 48, 96]          # forecast horizons h
+  split: { train: 0.70, val: 0.15, test: 0.15 }   # chronological
+  scale_from: train               # mean/std estimated on train only
+  datasets: [ETTh1, ETTm2, Energy, ExchangeRate, Jena, AAPL]
+
+teachers:
+  circuit:                        # shared exact-statevector substrate
+    n_qubits: 6
+    n_layers: 3
+    encoding: data_reuploading    # RY data, RZ params, CNOT ring
+    data_rotation: RY
+    param_rotation: RZ
+    entangler: cnot_ring
+  QELM:
+    readout: ridge
+    ridge_lambda: 1.0e-3
+    phi_init: uniform_0_2pi_fixed
+    obs_dim: 54
+  VQC:
+    optimizer: adam
+    lr: 5.0e-2
+    epochs: 30
+    patience: 8
+    batch_size: 1024
+    obs_dim: 54
+  QRC:
+    reservoir_steps: 16           # T
+    injection_weight_range: [0.4, 1.0]
+    phi_range: [0.0, 6.283185307]
+    reset_qubits_per_step: 1      # pure-state surrogate of amplitude damping
+    readout: ridge
+    obs_dim: 288
+  QKRR:
+    kernel: fidelity
+    nystrom_landmarks: 512        # M
+    ridge_lambda: 1.0e-2
+    obs_dim: 54
+
+student:                          # neuro-symbolic CeNN
+  cells: 128                      # d
+  steps: 4                        # K
+  self_coupling: 0.65             # alpha
+  conv_kernel_init: [0.15, 0.70, 0.15]   # circular 3-tap
+  head_hidden: 128
+  head_activation: relu
+  priors:
+    smoothness: true
+    stability_rho_factor: 0.9     # rho = 0.9 * sqrt(d)
+    spectral_align: true          # FFT power-spectrum matching
+    acf_align_lags: 8             # tau_max
+
+gate:
+  reliability:
+    baseline: persistence         # r_global from val MASE vs persistence
+    clip: [0.05, 1.0]
+    thresholds: { reliable: 0.9, unreliable: 0.5 }   # intermediate in [0.5, 0.9)
+  local:
+    sigma: 4                      # +/- sigma envelope on teacher targets
+  winsorize_sigma: 4              # clip teacher targets to +/- sigma
+
+loss_weights:
+  CeNN_NS:  { pred: 1.00, distill: 0.00, obs: 0.00, spec: 0.00, acf: 0.00, smooth: 0.02, stab: 0.01 }
+  CeNN_Emu: { pred: 0.55, distill: 0.30, obs: 0.30, spec: 0.05, acf: 0.05, smooth: 0.02, stab: 0.01 }
+  CeNN_Ada: { pred: 0.55, distill: 0.30, obs: 0.30, spec: 0.05, acf: 0.05, smooth: 0.02, stab: 0.01 }
+
+training:                         # CeNN students
+  epochs: 60
+  patience: 10
+  batch_size: 256
+  optimizer: adam
+  lr: 8.0e-4
+  weight_decay: 1.0e-4
+  attention_baselines_lr_grid: [8.0e-4, 3.0e-4]   # selected on first seed
+
+evaluation:
+  metric: mase
+  stats:
+    confirmatory: wilcoxon_per_window
+    correction: holm              # within each pre-registered family
+    effect_size: cliffs_delta
+    alpha: 0.05
+    omnibus: { test: friedman, posthoc: nemenyi, blocks: 18, k_models: 10 }
+    bootstrap_iters: 5000
+  divergence:
+    rule: mase_gt_k_times_persistence
+    k: 3

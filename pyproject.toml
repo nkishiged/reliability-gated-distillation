@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mq_cenn"
+version = "0.1.0"
+description = "Reliability-gated distillation from quantum teachers to a neuro-symbolic CeNN student."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+# NOTE: author metadata omitted for double-anonymous review; add on public release.
+
+[tool.setuptools.packages.find]
+where = ["src"]

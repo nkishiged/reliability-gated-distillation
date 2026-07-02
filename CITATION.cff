@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the accompanying paper."
+title: "Reliability-Gated Distillation from Quantum Teachers"
+type: software
+version: 0.1.0
+date-released: 2026-01-01
+# Author metadata intentionally omitted for double-anonymous review.
+# BEFORE PUBLIC RELEASE: add authors, the paper DOI, and the final reference.
